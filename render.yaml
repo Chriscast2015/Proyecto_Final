@@ -31,7 +31,7 @@ services:
       - key: JwtSettings__DurationInMinutes
         value: "60"
       - key: Cors__AllowedOrigins__4
-        sync: false
+        value: https://edusupport-web.onrender.com
 
   - type: web
     name: edusupport-web
@@ -44,7 +44,7 @@ services:
       - key: NODE_VERSION
         value: 24.14.1
       - key: VITE_API_URL
-        sync: false
+        value: https://edusupport-api.onrender.com
     routes:
       - type: rewrite
         source: /*

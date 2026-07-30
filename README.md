@@ -117,16 +117,15 @@ migraciones con `preDeployCommand`.
 | `JwtSettings__Issuer` | API | Pública | `EduSupportServer` | Emisor JWT |
 | `JwtSettings__Audience` | API | Pública | `edusupport.client` | Audiencia JWT |
 | `JwtSettings__DurationInMinutes` | API | Pública | `60` | Duración JWT |
-| `Cors__AllowedOrigins__4` | API | Pública | URL HTTPS exacta del frontend | CORS de producción |
+| `Cors__AllowedOrigins__4` | API | Pública | `https://edusupport-web.onrender.com` | CORS de producción |
 | `PORT` | API | Pública | `10000` | Puerto escuchado en `0.0.0.0` |
 | `ASPNETCORE_ENVIRONMENT` | API | Pública | `Production` | Pipeline de producción |
 | `Database__RunMigrationsOnStartup` | API | Pública | `true` | Migración al iniciar en el plan gratuito |
-| `VITE_API_URL` | Frontend | Pública | URL HTTPS exacta de la API | API usada por el navegador |
+| `VITE_API_URL` | Frontend | Pública | `https://edusupport-api.onrender.com` | API usada por el navegador |
 | `NODE_VERSION` | Frontend | Pública | `24.14.1` | Build reproducible de Vite |
 
-`VITE_API_URL` y `Cors__AllowedOrigins__4` tienen `sync: false` porque Render no
-permite interpolar en un Blueprint la URL pública de otro servicio. No son
-secretos, pero deben configurarse cuando Render asigne las URLs definitivas.
+`VITE_API_URL` y `Cors__AllowedOrigins__4` usan las URLs definitivas asignadas a
+los servicios del Blueprint.
 
 ## 7. Pasos para desplegar
 
@@ -154,24 +153,16 @@ quedará en el historial Git previo, por lo que no debe reutilizarse en producci
 1. En Render abre **New > Blueprint**.
 2. Conecta GitHub y selecciona el repositorio.
 3. Indica `render.yaml` si Render no lo detecta en la raíz.
-4. Revisa el plan/coste y aplica el Blueprint.
-5. Cuando solicite valores `sync: false`, usa las URLs públicas previstas si ya
-   aparecen en la vista previa. Si todavía no existen, usa temporalmente
-   `https://example.invalid` en ambas variables, completa el primer despliegue y
-   sigue el paso 7.3. Ese dominio está reservado para documentación y evita
-   inventar una URL real.
+4. Revisa que API y PostgreSQL usen `free` y aplica el Blueprint.
+5. Render tomará las URLs públicas definitivas directamente de `render.yaml`.
 
 ### 7.3 Enlazar las URLs públicas
 
-1. Abre `edusupport-api` y copia su URL, por ejemplo
-   `https://<host-asignado-api>.onrender.com`.
-2. En `edusupport-web > Environment`, configura `VITE_API_URL` con esa URL, sin
-   `/api` y sin slash final.
-3. Abre `edusupport-web`, copia su URL pública.
-4. En `edusupport-api > Environment`, configura
-   `Cors__AllowedOrigins__4` con la URL exacta del frontend.
-5. Despliega de nuevo ambos servicios. Vite incorpora su variable durante el
-   build, por eso cambiarla exige reconstruir el Static Site.
+1. API: `https://edusupport-api.onrender.com`.
+2. Frontend: `https://edusupport-web.onrender.com`.
+3. Si los nombres de los servicios cambian, actualiza ambas URLs en
+   `render.yaml` y sincroniza el Blueprint. Vite incorpora `VITE_API_URL` durante
+   el build, por eso cambiarla exige reconstruir el Static Site.
 
 ### 7.4 Verificar PostgreSQL y migraciones
 
