@@ -1,5 +1,5 @@
 .subject-detail {
     padding: 2rem;
-    color: #f2e8c4;
+    color: var(--color-ink);
     backdrop-filter: blur(8px);
 }

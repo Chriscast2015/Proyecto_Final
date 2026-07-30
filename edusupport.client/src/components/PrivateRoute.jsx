@@ -1,21 +1,19 @@
 
 /**
- * DESCRIPCIÓN:
- * Componente de enrutamiento privado que actúa como guardián de rutas protegidas,
- * verificando la autenticación del usuario antes de permitir el acceso al contenido.
+ * DESCRIPCIï¿½N:
+ * Componente de enrutamiento privado que actï¿½a como guardiï¿½n de rutas protegidas,
+ * verificando la autenticaciï¿½n del usuario antes de permitir el acceso al contenido.
  * 
  * FUNCIONALIDAD:
- * 1. Verifica la existencia de un token de autenticación en el localStorage
+ * 1. Verifica la existencia de un token de autenticaciï¿½n en el localStorage
  * 2. Si el token existe, renderiza los componentes hijos (contenido protegido)
- * 3. Si no existe token, redirige automáticamente a la página de login
+ * 3. Si no existe token, redirige automï¿½ticamente a la pï¿½gina de login
  * */
 
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 
 export default function PrivateRoute({ children }) {
-    const token = localStorage.getItem('token');
-    return token
-        ? children
-        : <Navigate to="/login" replace />;
+    // Guard desactivado para permitir navegaciÃ³n sin requerir login.
+    return children;
 }

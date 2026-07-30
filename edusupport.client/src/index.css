@@ -1,43 +1,193 @@
 ﻿:root {
+    --font-size: 16px;
+    /* Exact palette requested */
+    --color-academic-green: #0B6B3A; /* Verde académico */
+    --color-academic-green-hover: #0B6B3A;
+    --color-academic-green-active: #0B6B3A;
+    --color-institutional-blue: #003A70; /* Azul institucional */
+    --color-educational-gold: #C89500; /* Dorado educativo */
+    --color-soft-green: #E8F5EC; /* Verde muy claro */
+    --color-ink: #1F2937; /* Gris tinta */
+    --color-accent-red: #9B1C1C; /* Rojo accesible */
+    --color-header-bg: var(--color-institutional-blue);
+
+    /* Surface and semantic tokens */
+    --color-surface: #FFFFFF;
+    --color-surface-muted: #F7FBF8;
+    --color-border: rgba(31, 41, 55, 0.16);
+    --color-text: var(--color-ink);
+    --color-text-muted: #4B5563;
+
+    /* Derived tokens */
+    --color-action: var(--color-academic-green);
+    --color-action-hover: var(--color-academic-green-hover);
+    --color-action-active: var(--color-academic-green-active);
+    --color-accent: var(--color-educational-gold);
+    --color-accent-soft: rgba(200, 149, 0, 0.14);
+    --color-danger: var(--color-accent-red);
+    --color-danger-soft: #FDECEC;
+    --color-focus: rgba(11, 107, 58, 0.24);
+
+    --text-color: var(--color-text);
+    --background-color: var(--color-soft-green);
+    --surface-color: var(--color-surface);
+    --border-color: var(--color-border);
+    --accent-color: var(--color-institutional-blue);
+    --accent-solid: var(--color-academic-green);
+    --danger-color: var(--color-danger);
+
     font-family: 'Jost', sans-serif;
+    font-size: var(--font-size, 16px);
     line-height: 1.5;
     font-weight: 400;
-    color-scheme: light dark;
-    color: rgba(255, 255, 255, 0.87);
-    background-color: #242424;
+    color-scheme: light;
+    color: var(--text-color);
+    background-color: var(--background-color);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
+body.high-contrast {
+    --color-academic-green: #000000;
+    --color-academic-green-hover: #1a1a1a;
+    --color-academic-green-active: #000000;
+    --color-institutional-blue: #ffffff;
+    --color-educational-gold: #ffd400;
+    --color-soft-green: #000000;
+    --color-ink: #ffffff;
+    --color-accent-red: #000000;
+    --color-header-bg: #000000;
+    --color-surface: #000000;
+    --color-surface-muted: #0a0a0a;
+    --color-border: #ffffff;
+    --color-text: #ffffff;
+    --color-text-muted: #ffffff;
+    --color-action: #000000;
+    --color-action-hover: #1a1a1a;
+    --color-action-active: #000000;
+    --color-accent: #ffd400;
+    --color-accent-soft: rgba(255, 212, 0, 0.18);
+    --color-danger: #000000;
+    --color-danger-soft: rgba(255, 255, 255, 0.08);
+    --color-focus: #ffffff;
+    --background-color: #000000;
+    --surface-color: #000000;
+    --border-color: #ffffff;
+    --accent-color: #ffffff;
+    --accent-solid: #ffffff;
+    --danger-color: #ffffff;
+    background-color: #000 !important;
+    color: #fff !important;
+    filter: none;
+}
+
+body.high-contrast a,
+body.high-contrast button,
+body.high-contrast input,
+body.high-contrast select,
+body.high-contrast textarea,
+body.high-contrast p,
+body.high-contrast span,
+body.high-contrast li,
+body.high-contrast label,
+body.high-contrast h1,
+body.high-contrast h2,
+body.high-contrast h3,
+body.high-contrast h4,
+body.high-contrast h5,
+body.high-contrast h6 {
+    color: #ffffff !important;
+}
+
+body.high-contrast button,
+body.high-contrast input,
+body.high-contrast select,
+body.high-contrast textarea {
+    border: 2px solid #ffffff !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast button {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+}
+
+body.high-contrast input,
+body.high-contrast select,
+body.high-contrast textarea {
+    background-color: #000000 !important;
+}
+
+body.high-contrast button:hover {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+body.high-contrast .header-nav-link,
+body.high-contrast .back-dashboard-link,
+body.high-contrast .header-nav-button,
+body.high-contrast .header-logout-button,
+body.high-contrast .logout-btn,
+body.high-contrast .login-card,
+body.high-contrast .register-card,
+body.high-contrast .accessibility-dialog,
+body.high-contrast .card,
+body.high-contrast .dashboard-shell,
+body.high-contrast .page-shell,
+body.high-contrast .content-panel,
+body.high-contrast .panel {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast .header-nav-link:hover,
+body.high-contrast .header-nav-link:focus-visible,
+body.high-contrast .back-dashboard-link:hover,
+body.high-contrast .back-dashboard-link:focus-visible,
+body.high-contrast .header-nav-button:hover,
+body.high-contrast .header-nav-button:focus-visible,
+body.high-contrast .header-logout-button:hover,
+body.high-contrast .header-logout-button:focus-visible,
+body.high-contrast .logout-btn:hover,
+body.high-contrast .logout-btn:focus-visible {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+}
+
 a {
     font-weight: 500;
-    color: #646cff;
+    color: var(--color-institutional-blue);
     text-decoration: inherit;
 }
 
-    a:hover {
-        color: #535bf2;
-    }
+a:hover {
+    color: var(--color-academic-green);
+}
 
-/* ─────────────────────────────────────────────────────────────────────── */
-/* 1) Que html, body y #root ocupen 100% de ancho y alto del viewport       */
 html, body, #root {
     width: 100%;
     height: 100%;
     margin: 0;
 }
 
-/* 2) Quitamos el centrado horizontal/vertical automático */
-body {
-    /* display:flex;
-     place-items:center; */ /* ← comentar o eliminar */
-    min-width: 320px;
-    min-height: 100vh;
+html {
+    font-size: var(--font-size, 16px);
 }
 
-/* ─────────────────────────────────────────────────────────────────────── */
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    font-size: 1rem;
+    background: linear-gradient(180deg, var(--color-soft-green) 0%, var(--color-surface) 100%);
+    color: var(--color-text);
+}
+
 h1 {
     font-size: 3.2em;
     line-height: 1.1;
@@ -50,31 +200,19 @@ button {
     font-size: 1em;
     font-weight: 500;
     font-family: inherit;
-    background-color: #1a1a1a;
+    background-color: var(--color-action);
+    color: var(--color-surface);
     cursor: pointer;
-    transition: border-color 0.25s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-    button:hover {
-        border-color: #646cff;
-    }
+button:hover {
+    background-color: var(--color-action-hover);
+    border-color: var(--color-action-hover);
+}
 
-    button:focus,
-    button:focus-visible {
-        outline: 4px auto -webkit-focus-ring-color;
-    }
-
-@media (prefers-color-scheme: light) {
-    :root {
-        color: #213547;
-        background-color: #ffffff;
-    }
-
-    a:hover {
-        color: #747bff;
-    }
-
-    button {
-        background-color: #f9f9f9;
-    }
+button:focus,
+button:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
 }

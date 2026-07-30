@@ -1,70 +1,191 @@
 /**
- * Grupo 2 "Página web de apoyo para estudiantes con discapacidad visual"
+ * Grupo 2 "PÃ¡gina web de apoyo para estudiantes con discapacidad visual"
  *
  * Este componente representa la cabecera superior del sitio.
- * Su propósito principal es mostrar un botón de "Cerrar sesión" cuando el usuario está autenticado.
+ * Su propÃ³sito principal es mostrar navegaciÃ³n global, accesibilidad y un botÃ³n
+ * de cierre de sesiÃ³n para usuarios autenticados.
  *
  * Funcionalidades:
- * - Verifica si hay un usuario autenticado usando `useAuth`.
- * - Si el usuario está presente, muestra un botón para cerrar sesión.
- * - Al hacer clic en el botón, se reproduce un sonido de clic y luego se ejecuta `logout()` y se redirige a la ruta "/login".
- * - Aplica estilos en línea para el diseño del encabezado y el botón.
- * - El botón cambia ligeramente de color al pasar el cursor sobre él.
- *
- * Este componente es útil para proporcionar una opción de salida clara al usuario en toda la aplicación protegida.
+ * - Muestra enlaces de navegaciÃ³n accesibles.
+ * - Incluye un panel de accesibilidad para controlar el tamaÃ±o de texto.
+ * - Proporciona un botÃ³n de cierre de sesiÃ³n claro y accesible.
+ * - Mantiene foco visible y etiquetas ARIA adecuadas.
  */
 
-
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import AccessibilityConfig from './AccessibilityConfig';
 
-export default function Header() {
+export default function Header({ accessibilitySettings, onSaveAccessibilitySettings }) {
+    const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+    const buttonRef = useRef(null);
     const navigate = useNavigate();
+    const location = useLocation();
     const { user, logout } = useAuth();
 
+    const navItems = [
+        { label: 'Inicio', to: '/dashboard' },
+        { label: 'Materias', to: '/dashboard' },
+        { label: 'Perfil', to: '/dashboard' },
+    ];
+
+    const playClick = () => {
+        const audio = new Audio('/Sonidos/click.mp3');
+        audio.play().catch((error) => {
+            console.error('No se pudo reproducir el sonido:', error);
+        });
+    };
+
     const handleLogout = () => {
-        logout(); // Usa la función logout del AuthProvider
+        logout();
         navigate('/login', { replace: true });
     };
 
-    // Estilos en línea
     const headerStyle = {
         display: 'flex',
-        justifyContent: 'flex-end',
-        padding: '1rem',
-        background: '#f8f9fa',
-        borderBottom: '1px solid #ddd',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '1rem',
+        padding: '1rem 1.25rem',
+        background: 'var(--color-header-bg)',
+        color: '#f8fafc',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.16)',
     };
 
-    const btnStyle = {
-        background: '#dc3545',
-        color: '#fff',
-        border: 'none',
-        padding: '0.5rem 1rem',
-        borderRadius: '4px',
-        cursor: 'pointer',
-        transition: 'background-color 0.3s',
+    const brandStyle = {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.25rem',
     };
-    console.log("Usuario actual:", user);
+
+    const brandLinkStyle = {
+        color: 'var(--color-educational-gold)',
+        textDecoration: 'none',
+        fontWeight: '800',
+        fontSize: '1.15rem',
+    };
+
+    const navListStyle = {
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '0.5rem',
+        padding: 0,
+        margin: 0,
+        listStyle: 'none',
+    };
+
+    const navLinkBase = {
+        color: '#f8fafc',
+        textDecoration: 'none',
+        padding: '0.55rem 0.9rem',
+        borderRadius: '999px',
+        transition: 'background-color 0.2s ease, color 0.2s ease',
+        fontWeight: 600,
+    };
+
+    const activeLinkStyle = {
+        backgroundColor: 'var(--color-academic-green)',
+        color: '#ffffff',
+        boxShadow: '0 0 0 2px var(--color-focus)',
+    };
+
+    const navButtonStyle = {
+        ...navLinkBase,
+        backgroundColor: 'var(--color-academic-green)',
+        border: '1px solid var(--color-academic-green)',
+        cursor: 'pointer',
+    };
+
+    const logoutBtnStyle = {
+        backgroundColor: 'var(--color-accent-red)',
+        border: 'none',
+        color: '#ffffff',
+        padding: '0.75rem 1rem',
+        borderRadius: '999px',
+        fontWeight: 700,
+        cursor: 'pointer',
+        transition: 'background-color 0.2s ease, transform 0.15s ease',
+    };
+
+    const userInfoStyle = {
+        color: '#cbd5e1',
+        fontSize: '0.95rem',
+    };
+
+    const actionsStyle = {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.75rem',
+    };
+
+    const getLinkProps = (to) => ({
+        style: location.pathname === to ? { ...navLinkBase, ...activeLinkStyle } : navLinkBase,
+        'aria-current': location.pathname === to ? 'page' : undefined,
+    });
+
     return (
         <header style={headerStyle}>
-            {user && ( // Solo muestra el botón si el usuario está autenticado
+            <div style={brandStyle}>
+                <Link to="/dashboard" style={brandLinkStyle}>
+                    EduSupport
+                </Link>
+                {user && <span style={userInfoStyle}>Hola, {user.firstName || 'Usuario'}</span>}
+            </div>
+
+            <nav aria-label="NavegaciÃ³n principal">
+                <ul style={navListStyle}>
+                    {navItems.map((item) => (
+                        <li key={item.label}>
+                            <Link className="header-nav-link" to={item.to} {...getLinkProps(item.to)}>
+                                {item.label}
+                            </Link>
+                        </li>
+                    ))}
+                    <li>
+                        <button
+                            type="button"
+                            className="header-nav-button"
+                            ref={buttonRef}
+                            style={navButtonStyle}
+                            onClick={() => {
+                                playClick();
+                                setAccessibilityOpen((open) => !open);
+                            }}
+                            aria-expanded={accessibilityOpen}
+                            aria-controls="accessibility-config"
+                        >
+                            Accesibilidad
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div style={actionsStyle}>
                 <button
+                    type="button"
+                    className="header-logout-button"
                     onClick={() => {
-                        const audio = new Audio('/Sonidos/click.mp3');
-                        audio.play().catch(error => {
-                            console.error("No se pudo reproducir el sonido:", error);
-                        });
-                        // Llama a la función original handleLogout después de reproducir el sonido
+                        playClick();
                         handleLogout();
                     }}
-                    style={btnStyle}
-                    onMouseOver={(e) => e.target.style.background = '#c82333'}
-                    onMouseOut={(e) => e.target.style.background = '#dc3545'}
+                    style={logoutBtnStyle}
+                    onMouseOver={(e) => (e.currentTarget.style.background = '#dc2626')}
+                    onMouseOut={(e) => (e.currentTarget.style.background = '#ef4444')}
                 >
-                    Cerrar sesión
-                </button> >
+                    Cerrar sesiÃ³n
+                </button>
+            </div>
+
+            {accessibilityOpen && (
+                <AccessibilityConfig
+                    onClose={() => setAccessibilityOpen(false)}
+                    accessibilitySettings={accessibilitySettings}
+                    onSaveAccessibilitySettings={onSaveAccessibilitySettings}
+                    initialFocusRef={buttonRef}
+                />
             )}
         </header>
     );

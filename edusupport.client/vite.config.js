@@ -1,69 +1,82 @@
+import childProcess from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
 import reactPlugin from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
-import child_process from 'child_process';
-import { env } from 'process';
+import { defineConfig } from 'vite';
 
-// 1. Certificado de desarrollo
-const baseFolder =
-    env.APPDATA
-        ? `${env.APPDATA}/ASP.NET/https`
-        : `${env.HOME}/.aspnet/https`;
+export default defineConfig(({ command }) => {
+    const useHttps = process.env.DEV_HTTPS !== 'false';
+    let https = false;
 
-const certificateName = 'edusupport.client';
-const certFilePath = path.join(baseFolder, `${certificateName}.pem`);
-const keyFilePath = path.join(baseFolder, `${certificateName}.key`);
+    // Los certificados solo se necesitan al ejecutar el servidor local.
+    // En `vite build` (incluido Render) no se invoca dotnet ni se crean archivos.
+    if (command === 'serve' && useHttps) {
+        const baseFolder = process.env.APPDATA
+            ? `${process.env.APPDATA}/ASP.NET/https`
+            : `${process.env.HOME}/.aspnet/https`;
+        const certificateName = 'edusupport.client';
+        const certFilePath = path.join(baseFolder, `${certificateName}.pem`);
+        const keyFilePath = path.join(baseFolder, `${certificateName}.key`);
 
-if (!fs.existsSync(baseFolder)) {
-    fs.mkdirSync(baseFolder, { recursive: true });
-}
-
-if (!fs.existsSync(certFilePath) || !fs.existsSync(keyFilePath)) {
-    const result = child_process.spawnSync(
-        'dotnet',
-        ['dev-certs', 'https', '--export-path', certFilePath, '--format', 'Pem', '--no-password'],
-        { stdio: 'inherit' }
-    );
-    if (result.status !== 0) {
-        throw new Error('Could not create certificate.');
-    }
-}
-
-// 2. Detectar URL/puerto de la API
-const target =
-    env.ASPNETCORE_HTTPS_PORT
-        ? `https://localhost:${env.ASPNETCORE_HTTPS_PORT}`
-        : env.ASPNETCORE_URLS
-            ? env.ASPNETCORE_URLS.split(';')[0]
-            : 'https://localhost:7254';
-
-// 3. Configuración Vite
-export default defineConfig({
-    plugins: [reactPlugin()],
-    resolve: {
-        alias: {
-            '@': fileURLToPath(new URL('./src', import.meta.url))
+        if (!fs.existsSync(baseFolder)) {
+            fs.mkdirSync(baseFolder, { recursive: true });
         }
-    },
-    server: {
-        https: {
-            key: fs.readFileSync(keyFilePath),
-            cert: fs.readFileSync(certFilePath)
-        },
-        port: 55757,
-        proxy: {
-            '^/weatherforecast': {
-                target,
-                changeOrigin: true,
-                secure: false
-            },
-            '^/api': {
-                target,
-                changeOrigin: true,
-                secure: false
+
+        if (!fs.existsSync(certFilePath) || !fs.existsSync(keyFilePath)) {
+            const result = childProcess.spawnSync(
+                'dotnet',
+                [
+                    'dev-certs',
+                    'https',
+                    '--export-path',
+                    certFilePath,
+                    '--format',
+                    'Pem',
+                    '--no-password'
+                ],
+                { stdio: 'inherit' }
+            );
+
+            if (result.status !== 0) {
+                throw new Error('No se pudo crear el certificado HTTPS de desarrollo.');
             }
         }
+
+        https = {
+            key: fs.readFileSync(keyFilePath),
+            cert: fs.readFileSync(certFilePath)
+        };
     }
+
+    const apiTarget = process.env.ASPNETCORE_HTTPS_PORT
+        ? `https://localhost:${process.env.ASPNETCORE_HTTPS_PORT}`
+        : process.env.ASPNETCORE_URLS
+            ? process.env.ASPNETCORE_URLS.split(';')[0]
+            : 'https://localhost:7254';
+
+    return {
+        plugins: [reactPlugin()],
+        resolve: {
+            alias: {
+                '@': fileURLToPath(new URL('./src', import.meta.url))
+            }
+        },
+        server: {
+            https,
+            port: 55757,
+            proxy: {
+                '^/weatherforecast': {
+                    target: apiTarget,
+                    changeOrigin: true,
+                    secure: false
+                },
+                '^/api': {
+                    target: apiTarget,
+                    changeOrigin: true,
+                    secure: false
+                }
+            }
+        }
+    };
 });

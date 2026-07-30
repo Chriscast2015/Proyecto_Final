@@ -1,0 +1,62 @@
+# Blueprint recomendado para producción.
+# Para pruebas gratuitas, consulta README.md antes de cambiar los planes.
+services:
+  - type: web
+    name: edusupport-api
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./EduSupport.Server/Dockerfile
+    dockerContext: .
+    dockerCommand: dotnet EduSupport.Server.dll
+    preDeployCommand: dotnet EduSupport.Server.dll --migrate-only
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: edusupport-db
+          property: connectionString
+      - key: Database__RunMigrationsOnStartup
+        value: "false"
+      - key: JwtSettings__Key
+        generateValue: true
+      - key: JwtSettings__Issuer
+        value: EduSupportServer
+      - key: JwtSettings__Audience
+        value: edusupport.client
+      - key: JwtSettings__DurationInMinutes
+        value: "60"
+      - key: Cors__AllowedOrigins__4
+        sync: false
+
+  - type: web
+    name: edusupport-web
+    runtime: static
+    plan: free
+    rootDir: edusupport.client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+databases:
+  - name: edusupport-db
+    plan: basic-256mb
+    region: oregon
+    postgresMajorVersion: "18"
+    databaseName: edusupport
+    user: edusupport
+    ipAllowList: []

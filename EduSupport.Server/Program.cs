@@ -1,111 +1,210 @@
-/*
- / Este es el punto de entrada principal para la aplicación backend de EduSupport.
-// Configura y arranca la aplicación ASP.NET Core con los siguientes servicios:
-//
-// 1. Controladores y Swagger para documentación de la API.
-// 2. Entity Framework Core con conexión a SQL Server.
-// 3. CORS (Cross-Origin Resource Sharing) para permitir solicitudes desde otros orígenes.
-// 4. Autenticación con JWT Bearer (tokens firmados para proteger rutas).
-// 5. Archivos estáticos y fallback para una SPA (como React) alojada en wwwroot.
-//
-// El pipeline HTTP se configura para aplicar redirección HTTPS, autenticación, autorización
-// y manejo de rutas controladas (API) y no controladas (SPA).
- */
-
-
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using EduSupport.Server.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Add services to the container.
+var renderPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(renderPort))
+{
+    if (!int.TryParse(renderPort, out var port) || port is < 1 or > 65535)
+    {
+        throw new InvalidOperationException("PORT debe ser un nÃºmero entre 1 y 65535.");
+    }
 
-// 1.1 Controllers & Swagger/OpenAPI
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+
+var databaseConnection = GetDatabaseConnection(builder.Configuration);
+var jwtKey = builder.Configuration["JwtSettings:Key"];
+
+if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "Falta JwtSettings__Key o tiene menos de 32 bytes. Configura una clave secreta segura.");
+}
+
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()
+    ?.Where(origin => Uri.TryCreate(origin, UriKind.Absolute, out _))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray() ?? [];
+
+if (allowedOrigins.Length == 0)
+{
+    throw new InvalidOperationException("Configura al menos un origen en Cors:AllowedOrigins.");
+}
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 1.2 Entity Framework Core – SQL Server
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+    options.UseNpgsql(databaseConnection, npgsqlOptions =>
+        npgsqlOptions.EnableRetryOnFailure(maxRetryCount: 5)));
 
-// 1.3 CORS (Allow any origin/header/method – ajustar según necesidad)
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod());
+    options.AddPolicy("FrontendOnly", policy =>
+        policy.WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod());
 });
 
-// 1.4 Authentication – JWT Bearer
-var jwtSection = builder.Configuration.GetSection("JwtSettings");
-var keyBytes = System.Text.Encoding.UTF8.GetBytes(jwtSection["Key"]);
+var jwtIssuer = builder.Configuration["JwtSettings:Issuer"]
+    ?? throw new InvalidOperationException("Falta JwtSettings:Issuer.");
+var jwtAudience = builder.Configuration["JwtSettings:Audience"]
+    ?? throw new InvalidOperationException("Falta JwtSettings:Audience.");
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
+builder.Services
+    .AddAuthentication(options =>
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSection["Issuer"],
-        ValidAudience = jwtSection["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(keyBytes)
-    };
-});
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
 
-// 1.5 (Opcional) SpaStaticFiles – para servir el front desde wwwroot/ClientApp/build
-/*builder.Services.AddSpaStaticFiles(configuration =>
+builder.Services.AddAuthorization();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    configuration.RootPath = "ClientApp/build";
-});*/
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // Render termina TLS en su proxy y reenvÃ­a el protocolo original.
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
-// 2. Configure the HTTP request pipeline.
+if (args.Contains("--migrate-only", StringComparer.OrdinalIgnoreCase))
+{
+    await ApplyMigrationsAsync(app);
+    return;
+}
 
-// 2.1 Swagger en Development
+if (builder.Configuration.GetValue<bool>("Database:RunMigrationsOnStartup"))
+{
+    await ApplyMigrationsAsync(app);
+}
+
+app.UseForwardedHeaders();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(errorApp =>
+    {
+        errorApp.Run(async context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/problem+json";
+            await context.Response.WriteAsJsonAsync(new
+            {
+                title = "OcurriÃ³ un error inesperado.",
+                status = StatusCodes.Status500InternalServerError
+            });
+        });
+    });
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+else
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
 
-// 2.2 HTTPS Redirection
-app.UseHttpsRedirection();
-
-// 2.3 CORS
-app.UseCors("AllowAll");
-
-// 2.4 Authentication & Authorization
+app.UseCors("FrontendOnly");
 app.UseAuthentication();
 app.UseAuthorization();
 
-// 2.5 Archivos estáticos y SPA
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
-/*if (!app.Environment.IsDevelopment())
+app.MapGet("/health", () => Results.Ok(new
 {
-    app.UseSpaStaticFiles();
-}*/
+    status = "ok",
+    service = "EduSupport.Server",
+    timestamp = DateTimeOffset.UtcNow
+})).AllowAnonymous();
 
-// 2.6 Map Controllers
 app.MapControllers();
 
-// 2.7 Fallback para SPA – servirá index.html
-app.MapFallbackToFile("index.html");
-
 app.Run();
+
+static async Task ApplyMigrationsAsync(WebApplication app)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+}
+
+static string GetDatabaseConnection(IConfiguration configuration)
+{
+    var configured = configuration["DATABASE_URL"]
+        ?? configuration.GetConnectionString("DefaultConnection");
+
+    if (string.IsNullOrWhiteSpace(configured))
+    {
+        throw new InvalidOperationException(
+            "Falta DATABASE_URL o ConnectionStrings__DefaultConnection.");
+    }
+
+    if (!Uri.TryCreate(configured, UriKind.Absolute, out var uri) ||
+        (uri.Scheme != "postgres" && uri.Scheme != "postgresql"))
+    {
+        return configured;
+    }
+
+    var credentials = uri.UserInfo.Split(':', 2);
+    if (credentials.Length != 2)
+    {
+        throw new InvalidOperationException("DATABASE_URL no contiene usuario y contraseÃ±a.");
+    }
+
+    var connection = new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+        Username = Uri.UnescapeDataString(credentials[0]),
+        Password = Uri.UnescapeDataString(credentials[1]),
+        Pooling = true
+    };
+
+    var query = uri.Query.TrimStart('?')
+        .Split('&', StringSplitOptions.RemoveEmptyEntries)
+        .Select(part => part.Split('=', 2))
+        .ToDictionary(
+            part => Uri.UnescapeDataString(part[0]),
+            part => part.Length > 1 ? Uri.UnescapeDataString(part[1]) : string.Empty,
+            StringComparer.OrdinalIgnoreCase);
+
+    if (query.TryGetValue("sslmode", out var sslMode) &&
+        Enum.TryParse<SslMode>(sslMode, true, out var parsedSslMode))
+    {
+        connection.SslMode = parsedSslMode;
+    }
+
+    return connection.ConnectionString;
+}

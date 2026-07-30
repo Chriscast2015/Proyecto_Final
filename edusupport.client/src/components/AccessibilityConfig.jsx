@@ -1,73 +1,172 @@
-﻿/**
- * Grupo 2 "Página web de apoyo para estudiantes con discapacidad visual"
- * Componente: AccessibilityConfig
- *
- * Este componente muestra una ventana modal de configuración de accesibilidad
- * que permite al usuario seleccionar el tamaño del texto entre tres opciones:
- * "normal", "grande" y "extra grande".
- *
- * - Al seleccionar una opción, se actualiza el estado local y se llama a la función `setFontSize`
- *   pasada como prop para aplicar el cambio en el tamaño del texto global.
- * - Al hacer clic en cualquier botón (incluido el de cerrar), se reproduce un sonido de clic.
- * - El botón de cerrar también ejecuta la función `onClose` pasada como prop.
- *
- * Estilos personalizados se aplican desde el archivo 'AccessibilityConfig.css'.
- */
-
-
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './AccessibilityConfig.css';
 
-export default function AccessibilityConfig({ onClose, setFontSize }) {
-    const [selected, setSelected] = useState('normal');
+export default function AccessibilityConfig({
+    onClose,
+    accessibilitySettings,
+    onSaveAccessibilitySettings,
+    initialFocusRef,
+}) {
+    const [selectedSize, setSelectedSize] = useState(accessibilitySettings.fontSize || 'normal');
+    const [highContrast, setHighContrast] = useState(accessibilitySettings.highContrast || false);
+    const dialogRef = useRef(null);
+    const closeButtonRef = useRef(null);
 
-    const handleChange = (size) => {
-        setSelected(size);
-        setFontSize(size);
+    const settings = useMemo(
+        () => ({ fontSize: selectedSize, highContrast }),
+        [selectedSize, highContrast]
+    );
+
+    const handleCancel = useCallback(() => {
+        onClose();
+        if (initialFocusRef?.current) {
+            initialFocusRef.current.focus();
+        }
+    }, [initialFocusRef, onClose]);
+
+    useEffect(() => {
+        const originalOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                handleCancel();
+                return;
+            }
+
+            if (event.key !== 'Tab') {
+                return;
+            }
+
+            const dialog = dialogRef.current;
+            if (!dialog) {
+                return;
+            }
+
+            const focusableElements = Array.from(
+                dialog.querySelectorAll(
+                    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter((element) => !element.hasAttribute('disabled'));
+
+            if (!focusableElements.length) {
+                return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            if (event.shiftKey) {
+                if (document.activeElement === firstElement) {
+                    event.preventDefault();
+                    lastElement.focus();
+                }
+            } else if (document.activeElement === lastElement) {
+                event.preventDefault();
+                firstElement.focus();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        if (closeButtonRef.current) {
+            closeButtonRef.current.focus();
+        }
+
+        return () => {
+            document.body.style.overflow = originalOverflow;
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [handleCancel]);
+
+    const handleSave = () => {
+        onSaveAccessibilitySettings(settings);
+        onClose();
+        if (initialFocusRef?.current) {
+            initialFocusRef.current.focus();
+        }
     };
 
+    const handleBackdropClick = (event) => {
+        if (event.target === event.currentTarget) {
+            handleCancel();
+        }
+    };
+
+    const textOptions = [
+        { id: 'normal', label: 'Normal' },
+        { id: 'grande', label: 'Grande' },
+        { id: 'extra', label: 'Extra grande' },
+    ];
+
     return (
-        <div className="accessibility-modal">
-            <div className="accessibility-header">
-                <h3>Configuración de Accesibilidad</h3>
-                <button
-                    className="close-btn"
-                    onClick={() => {
-                        const audio = new Audio('/Sonidos/click.mp3');
-                        audio.play().catch(error => {
-                            console.error("No se pudo reproducir el sonido:", error);
-                        });
-                        // Call the original onClose function after playing the sound
-                        onClose();
-                    }}
-                >
-                    ✖
-                </button>
-            </div>
-
-            <p className="accessibility-subtitle">Tamaño de texto</p>
-
-            <div className="accessibility-options">
-                {['normal', 'grande', 'extra'].map((size) => (
+        <div className="accessibility-overlay" role="presentation" onClick={handleBackdropClick}>
+            <section
+                className="accessibility-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="accessibility-dialog-title"
+                aria-describedby="accessibility-dialog-description"
+                id="accessibility-config"
+                ref={dialogRef}
+            >
+                <div className="accessibility-header">
+                    <h2 id="accessibility-dialog-title">Preferencias de accesibilidad visual</h2>
                     <button
-                        key={size}
-                        className={`size-btn ${selected === size ? 'selected' : ''}`}
-                        onClick={() => {
-                            const audio = new Audio('/Sonidos/click.mp3');
-                            audio.play().catch(error => {
-                                console.error("No se pudo reproducir el sonido:", error);
-                            });
-                            // Call the original handleChange function after playing the sound
-                            handleChange(size);
-                        }}
+                        type="button"
+                        className="close-btn"
+                        aria-label="Cerrar panel de accesibilidad"
+                        onClick={handleCancel}
+                        ref={closeButtonRef}
                     >
-                        {selected === size && (
-                            <span aria-hidden="true" style={{ marginRight: '0.5rem' }}>✔️</span>
-                        )}
-                        {size === 'normal' ? 'Normal' : size === 'grande' ? 'Grande' : 'Extra grande'}
+                        ✖
                     </button>
-                ))}
-            </div>
+                </div>
+
+                <p className="accessibility-description" id="accessibility-dialog-description">
+                    Elige el tamaño de texto y activa alto contraste para mejorar la legibilidad.
+                </p>
+
+                <fieldset className="accessibility-fieldset">
+                    <legend>Tamaño de texto</legend>
+                    <div className="accessibility-options">
+                        {textOptions.map((option) => (
+                            <label key={option.id} className="option-label">
+                                <input
+                                    type="radio"
+                                    name="fontSize"
+                                    value={option.id}
+                                    checked={selectedSize === option.id}
+                                    onChange={() => setSelectedSize(option.id)}
+                                />
+                                <span>{option.label}</span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+
+                <fieldset className="accessibility-fieldset">
+                    <legend>Contraste</legend>
+                    <label className="option-label toggle-label">
+                        <input
+                            type="checkbox"
+                            checked={highContrast}
+                            onChange={() => setHighContrast((value) => !value)}
+                        />
+                        <span>Alto contraste</span>
+                    </label>
+                </fieldset>
+
+                <div className="accessibility-actions">
+                    <button type="button" className="save-btn" onClick={handleSave}>
+                        Guardar preferencia
+                    </button>
+                    <button type="button" className="secondary-btn" onClick={handleCancel}>
+                        Cancelar
+                    </button>
+                </div>
+            </section>
         </div>
     );
 }

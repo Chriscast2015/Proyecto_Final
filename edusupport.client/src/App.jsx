@@ -15,100 +15,116 @@
  * - Redirección de rutas no encontradas
  */ 
 
-import React, { useState, useEffect } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import Dashboard from './pages/Dashboard';
-import PrivateRoute from './components/PrivateRoute';
-
-// Importa las páginas de cada materia
 import Filosofia from './pages/Filosofia';
 import Historia from './pages/Historia';
 import Ingles from './pages/Ingles';
 import CienciasNaturales from './pages/CienciasNaturales';
 
-// Importa el AuthProvider y el botón flotante
 import { AuthProvider } from './context/AuthProvider';
+import Layout from './components/Layout';
+import PrivateRoute from './components/PrivateRoute';
 
-import TextSizeButton from './components/TextSizeButton';
+const initialAccessibilitySettings = () => {
+    if (typeof window === 'undefined') {
+        return { fontSize: 'normal', highContrast: false };
+    }
+
+    try {
+        const saved = window.localStorage.getItem('eduSupportAccessibility');
+        return saved ? JSON.parse(saved) : { fontSize: 'normal', highContrast: false };
+    } catch {
+        return { fontSize: 'normal', highContrast: false };
+    }
+};
 
 export default function App() {
-    const [fontSize, setFontSize] = useState('normal');
+    const [accessibilitySettings, setAccessibilitySettings] = useState(initialAccessibilitySettings);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const root = document.documentElement;
-        switch (fontSize) {
-            case 'grande':
-                root.style.fontSize = '18px';
-                break;
-            case 'extra':
-                root.style.fontSize = '21px';
-                break;
-            default:
-                root.style.fontSize = '16px';
-                break;
+        const activeSettings = accessibilitySettings || { fontSize: 'normal', highContrast: false };
+        const fontScaleMap = {
+            normal: 1,
+            grande: 1.125,
+            extra: 1.25,
+        };
+        const scale = fontScaleMap[activeSettings.fontSize] || 1;
+
+        root.style.setProperty('--font-size', `${16 * scale}px`);
+        root.style.setProperty('--text-scale', String(scale));
+        document.body.style.setProperty('--font-size', `${16 * scale}px`);
+
+        if (activeSettings.highContrast) {
+            document.body.classList.add('high-contrast');
+            root.classList.add('high-contrast');
+        } else {
+            document.body.classList.remove('high-contrast');
+            root.classList.remove('high-contrast');
         }
-    }, [fontSize]);
+    }, [accessibilitySettings]);
+
+    const handleSaveAccessibilitySettings = (settings) => {
+        setAccessibilitySettings(settings);
+
+        try {
+            window.localStorage.setItem('eduSupportAccessibility', JSON.stringify(settings));
+        } catch (error) {
+            console.error('No se pudo guardar la configuración de accesibilidad:', error);
+        }
+    };
 
     return (
         <BrowserRouter>
             <AuthProvider>
-                <TextSizeButton setFontSize={setFontSize} />
                 <Routes>
-                    {/* 1) Raíz: siempre login */}
-                    <Route path="/" element={<LoginPage />} />
+                    {/* 1) Raíz: abrir directamente al login */}
+                    <Route path="/" element={<Navigate to="/login" replace />} />
 
                     {/* 2) Páginas públicas */}
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
-
-                    {/* 3) Dashboard protegido */}
                     <Route
-                        path="/dashboard"
+                        path="/login"
                         element={
-                            <PrivateRoute>
-                                <Dashboard />
-                            </PrivateRoute>
+                            <LoginPage
+                                accessibilitySettings={accessibilitySettings}
+                                onSaveAccessibilitySettings={handleSaveAccessibilitySettings}
+                            />
+                        }
+                    />
+                    <Route
+                        path="/register"
+                        element={
+                            <RegisterPage
+                                accessibilitySettings={accessibilitySettings}
+                                onSaveAccessibilitySettings={handleSaveAccessibilitySettings}
+                            />
                         }
                     />
 
-                    {/* 4) Páginas de materias protegidas */}
+                    {/* 3) Rutas privadas envueltas en Layout */}
                     <Route
-                        path="/pages/Filosofia.jsx"
                         element={
                             <PrivateRoute>
-                                <Filosofia />
+                                <Layout
+                                    accessibilitySettings={accessibilitySettings}
+                                    onSaveAccessibilitySettings={handleSaveAccessibilitySettings}
+                                />
                             </PrivateRoute>
                         }
-                    />
-                    <Route
-                        path="/pages/Historia.jsx"
-                        element={
-                            <PrivateRoute>
-                                <Historia />
-                            </PrivateRoute>
-                        }
-                    />
-                    <Route
-                        path="/pages/Ingles.jsx"
-                        element={
-                            <PrivateRoute>
-                                <Ingles />
-                            </PrivateRoute>
-                        }
-                    />
-                    <Route
-                        path="/pages/CienciasNaturales.jsx"
-                        element={
-                            <PrivateRoute>
-                                <CienciasNaturales />
-                            </PrivateRoute>
-                        }
-                    />
+                    >
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/pages/filosofia" element={<Filosofia />} />
+                        <Route path="/pages/historia" element={<Historia />} />
+                        <Route path="/pages/ingles" element={<Ingles />} />
+                        <Route path="/pages/ciencias-naturales" element={<CienciasNaturales />} />
+                    </Route>
 
-                    {/* 5) Catch-all redirige a "/" */}
+                    {/* 4) Catch-all redirige a "/" */}
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </AuthProvider>

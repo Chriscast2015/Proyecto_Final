@@ -19,7 +19,7 @@
  * - Asistente mediante chatbot
  */ 
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import SubjectCard from '../components/SubjectCard';
 import useSound from '../hooks/useSound';
 import { useAuth } from '../context/useAuth';      // ① Importa el hook
@@ -33,36 +33,40 @@ export default function Dashboard() {
     const subjects = [
         {
             title: 'Filosofía',
-            to: '/pages/filosofia.jsx',
+            to: '/pages/filosofia',
             icon: '🧠',
             description: 'Explora el pensamiento humano',
             onClick: playClick
         },
         {
             title: 'Historia',
-            to: '/pages/Historia.jsx',
+            to: '/pages/historia',
             icon: '🏰',
             description: 'Viaja a través del tiempo',
             onClick: playClick
         },
         {
             title: 'Inglés',
-            to: '/pages/Ingles.jsx',
+            to: '/pages/ingles',
             icon: '📚',
             description: 'Domina el idioma global',
             onClick: playClick
         },
         {
             title: 'Ciencias Naturales',
-            to: '/pages/CienciasNaturales.jsx',
+            to: '/pages/ciencias-naturales',
             icon: '🔬',
             description: 'Descubre la naturaleza',
             onClick: playClick
         }
     ];
 
+    useEffect(() => {
+        document.title = 'Panel de materias | EduSupport';
+    }, []);
+
     return (
-        <div className="dashboard-container">
+        <section className="dashboard-container" aria-labelledby="dashboard-title">
             <header className="dashboard-header">
                 <div className="saludo-suave">
                     <p>Bienvenido, {user?.firstName || 'Usuario'} 👋</p>
@@ -78,21 +82,20 @@ export default function Dashboard() {
                         // Llama a la función original `logout` después de reproducir el sonido
                         logout();
                     }}
-                    aria-label="Cerrar sesión"
                 >
                     ⬅️ Cerrar sesión
                 </button>
+                <h1 id="dashboard-title">Panel de Materias</h1>
             </header>
 
-            <h1>Panel de Materias</h1>
-            <div className="subjects-grid">
+            <nav className="subjects-grid" aria-label="Materias disponibles">
                 {subjects.map(sub => (
                     <SubjectCard key={sub.to} {...sub} />
                 ))}
-            </div>
+            </nav>
 
             {/* Chatbot flotante */}
             <Chatbot />
-        </div>
+        </section>
     );
 }

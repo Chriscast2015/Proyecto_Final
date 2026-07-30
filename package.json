@@ -1,4 +1,13 @@
 {
+  "name": "edusupport-root",
+  "private": true,
+  "scripts": {
+    "restore": "npm install && cd edusupport.client && npm install && cd ..\\EduSupport.Server && dotnet restore",
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1",
+    "dev:back": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"cd ./EduSupport.Server; dotnet run --launch-profile https\"",
+    "dev:front": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"cd ./edusupport.client; npm.cmd run dev\"",
+    "build": "cd edusupport.client && npm run build && cd ..\\EduSupport.Server && dotnet build"
+  },
   "dependencies": {
     "howler": "^2.2.4"
   }

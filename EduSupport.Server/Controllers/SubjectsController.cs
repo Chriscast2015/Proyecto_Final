@@ -25,7 +25,9 @@ namespace EduSupport.Server.Controllers // Asegúrate de que este namespace sea 
             new SubjectDto { Id = 1, Title = "Filosofía", Slug = "filosofia", Icon = "🧠", Description = "Explora el pensamiento humano" },
             new SubjectDto { Id = 2, Title = "Historia", Slug = "historia", Icon = "🏰", Description = "Viaja a través del tiempo" },
             new SubjectDto { Id = 3, Title = "Inglés", Slug = "ingles", Icon = "📚", Description = "Domina el idioma global" },
-            new SubjectDto { Id = 4, Title = "Ciencias Naturales", Slug = "ciencias-naturales", Icon = "🔬", Description = "Descubre la naturaleza" }
+            new SubjectDto { Id = 4, Title = "Ciencias Naturales", Slug = "ciencias-naturales", Icon = "🔬", Description = "Descubre la naturaleza" },
+            new SubjectDto { Id = 5, Title = "Matemáticas", Slug = "ciencias-naturales", Icon = "🔬", Description = "Descubre la naturaleza" }
+
         };
 
         private static readonly Dictionary<string, SubjectDetailDto> _subjectDetails = new Dictionary<string, SubjectDetailDto>

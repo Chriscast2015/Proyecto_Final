@@ -3,28 +3,30 @@
  * SERVICIO: fetchWithAuth
  * =============================================
  * 
- * DESCRIPCI”N:
- * FunciÛn utilitaria para realizar peticiones HTTP autenticadas
- * incluyendo autom·ticamente el token JWT almacenado en localStorage.
+ * DESCRIPCI√ìN:
+ * Funci√≥n utilitaria para realizar peticiones HTTP autenticadas
+ * incluyendo autom√°ticamente el token JWT almacenado en localStorage.
  * 
- * CARACTERÕSTICAS:
- * - AÒade autom·ticamente headers de autorizaciÛn
+ * CARACTER√çSTICAS:
+ * - A√±ade autom√°ticamente headers de autorizaci√≥n
  * - Maneja errores de HTTP y falta de token
  * - Simplifica el consumo de APIs protegidas
- * - Soporta todas las opciones est·ndar de fetch
+ * - Soporta todas las opciones est√°ndar de fetch
 /**
- * Realiza una peticiÛn fetch incluyendo el header Authorization con el token JWT.
+ * Realiza una petici√≥n fetch incluyendo el header Authorization con el token JWT.
  * @param {string} path - Ruta relativa (/api/...).
  * @param {object} options - Opciones de fetch (method, body, etc.).
  * @returns {Promise<any>} - El JSON de la respuesta.
  */
+import { apiUrl } from './apiBase';
+
 export async function fetchWithAuth(path, options = {}) {
     const token = localStorage.getItem('token');
     if (!token) {
-        throw new Error('No se encontrÛ token de autenticaciÛn');
+        throw new Error('No se encontr√≥ token de autenticaci√≥n');
     }
 
-    const res = await fetch(path, {
+    const res = await fetch(apiUrl(path), {
         ...options,
         headers: {
             'Content-Type': 'application/json',

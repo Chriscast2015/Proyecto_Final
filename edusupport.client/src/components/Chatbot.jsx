@@ -101,9 +101,9 @@ export default function Chatbot() {
             )}
 
             {open && (
-                <div className="chatbot">
+                <aside className="chatbot" aria-labelledby="chatbot-title">
                     <div className="chatbot-header">
-                        <h4>Asistente Virtual</h4>
+                        <h2 id="chatbot-title">Asistente Virtual</h2>
                         <button
                             className="chatbot-close-btn"
                             onClick={() => {
@@ -121,7 +121,7 @@ export default function Chatbot() {
                     </div>
 
                     {/* Menú de opciones */}
-                    <div className="chatbot-menu">
+                    <nav className="chatbot-menu" aria-label="Preguntas frecuentes">
                         {menuPreguntas.map((item, idx) => (
                             <button
                                 key={idx}
@@ -137,10 +137,10 @@ export default function Chatbot() {
                                 {item}
                             </button>
                         ))}
-                    </div>
+                    </nav>
 
                     {/* Área de mensajes */}
-                    <div className="chatbot-messages">
+                    <div className="chatbot-messages" aria-live="polite" aria-relevant="additions text">
                         {mensajes.map((m, i) => (
                             <p key={i} className={m.tipo}>
                                 <strong>{m.tipo === 'usuario' ? 'Tú' : 'Luna'}:</strong> {m.texto}
@@ -148,7 +148,7 @@ export default function Chatbot() {
                         ))}
                         <div ref={scrollRef} />
                     </div>
-                </div>
+                </aside>
             )}
         </>
     );

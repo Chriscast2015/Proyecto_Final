@@ -3,19 +3,57 @@
  * SERVICIO: Auth API
  * =============================================
  * 
- * DESCRIPCI�N:
- * M�dulo que gestiona las operaciones de autenticaci�n contra el backend
+ * DESCRIPCIï¿½N:
+ * Mï¿½dulo que gestiona las operaciones de autenticaciï¿½n contra el backend
  * incluyendo registro y login de usuarios.
  * 
- * CARACTER�STICAS:
+ * CARACTERï¿½STICAS:
  * - Maneja el endpoint base '/api/auth'
  * - Procesa respuestas de error del servidor
  * - Normaliza mensajes de error para mejor UX
  * - Usa fetch API con cabeceras JSON
  */ 
 
-// Usamos ruta relativa para que Vite redirija al backend
-const API = '/api/auth';
+import { apiUrl } from './apiBase';
+
+const API = apiUrl('/api/auth');
+
+async function readJsonOrText(response) {
+    const text = await response.text();
+
+    if (!text) {
+        return null;
+    }
+
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
+    }
+}
+
+function normalizeErrorMessage(payload, fallback) {
+    if (!payload) {
+        return fallback;
+    }
+
+    if (typeof payload === 'string') {
+        return payload;
+    }
+
+    if (payload?.errors) {
+        const firstError = Object.values(payload.errors).find(Array.isArray) || Object.values(payload.errors)[0];
+        if (typeof firstError === 'string') {
+            return firstError;
+        }
+
+        if (Array.isArray(firstError) && firstError.length > 0) {
+            return firstError[0];
+        }
+    }
+
+    return payload?.title || payload?.message || payload?.detail || fallback;
+}
 
 /**
  * Registra un nuevo usuario.
@@ -28,13 +66,13 @@ export async function register(nombre, apellido, email, password) {
         body: JSON.stringify({ nombre, apellido, email, password })
     });
 
+    const payload = await readJsonOrText(res);
+
     if (!res.ok) {
-        const data = await res.json();
-        const msg = data?.errors?.Password?.[0] || data?.title || 'Error en el registro';
-        throw new Error(msg);
+        throw new Error(normalizeErrorMessage(payload, 'Error en el registro'));
     }
 
-    return res.json();
+    return payload || {};
 }
 
 /**
@@ -48,10 +86,11 @@ export async function login(email, password) {
         body: JSON.stringify({ email, password })
     });
 
+    const payload = await readJsonOrText(res);
+
     if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText || 'Error en el login');
+        throw new Error(normalizeErrorMessage(payload, 'Error en el login'));
     }
 
-    return res.json();
+    return payload || {};
 }
