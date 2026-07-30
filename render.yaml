@@ -1,15 +1,14 @@
-# Blueprint recomendado para producción.
-# Para pruebas gratuitas, consulta README.md antes de cambiar los planes.
+# Blueprint gratuito para evaluación y demostraciones.
+# Consulta README.md para conocer los límites del plan free.
 services:
   - type: web
     name: edusupport-api
     runtime: docker
-    plan: starter
+    plan: free
     region: oregon
     dockerfilePath: ./EduSupport.Server/Dockerfile
     dockerContext: .
     dockerCommand: dotnet EduSupport.Server.dll
-    preDeployCommand: dotnet EduSupport.Server.dll --migrate-only
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
@@ -22,7 +21,7 @@ services:
           name: edusupport-db
           property: connectionString
       - key: Database__RunMigrationsOnStartup
-        value: "false"
+        value: "true"
       - key: JwtSettings__Key
         generateValue: true
       - key: JwtSettings__Issuer
@@ -54,7 +53,7 @@ services:
 
 databases:
   - name: edusupport-db
-    plan: basic-256mb
+    plan: free
     region: oregon
     postgresMajorVersion: "18"
     databaseName: edusupport

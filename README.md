@@ -88,27 +88,25 @@ configuración de producción, transporte y persistencia.
 ## 5. Archivo `render.yaml`
 
 El Blueprint listo para sincronizar está en `render.yaml`. La configuración
-recomendada para producción usa:
+gratuita para evaluación usa:
 
-- API: `plan: starter`.
-- PostgreSQL: `plan: basic-256mb`.
+- API: `plan: free`.
+- PostgreSQL: `plan: free`.
 - Frontend: `plan: free`.
 - Región de API y DB: `oregon`.
 - Despliegue: `autoDeployTrigger: commit`.
-- Migración: `dotnet EduSupport.Server.dll --migrate-only`.
+- Migración: automática al iniciar la API.
 
-### Variante gratuita para evaluación
+### Límites de la variante gratuita
 
 Render Postgres gratuito expira a los 30 días y no ofrece backups. Además, el
-`preDeployCommand` solo funciona en Web Services de pago. Para una prueba gratuita:
-
-1. Cambia el plan de la API de `starter` a `free`.
-2. Cambia el plan de la base de `basic-256mb` a `free`.
-3. Elimina `preDeployCommand` del servicio API.
-4. Cambia `Database__RunMigrationsOnStartup` a `"true"`.
+Web Service gratuito se suspende tras un periodo de inactividad y puede tardar
+aproximadamente un minuto en responder a la primera solicitud.
 
 El modo gratuito aplica las migraciones al arrancar una única instancia. Para un
-entorno productivo se recomienda conservar los planes del archivo.
+entorno productivo se recomienda cambiar la API a `starter`, PostgreSQL a
+`basic-256mb`, desactivar `Database__RunMigrationsOnStartup` y ejecutar las
+migraciones con `preDeployCommand`.
 
 ## 6. Variables de entorno
 
@@ -122,7 +120,7 @@ entorno productivo se recomienda conservar los planes del archivo.
 | `Cors__AllowedOrigins__4` | API | Pública | URL HTTPS exacta del frontend | CORS de producción |
 | `PORT` | API | Pública | `10000` | Puerto escuchado en `0.0.0.0` |
 | `ASPNETCORE_ENVIRONMENT` | API | Pública | `Production` | Pipeline de producción |
-| `Database__RunMigrationsOnStartup` | API | Pública | `false` (pago) / `true` (free) | Fallback de migración |
+| `Database__RunMigrationsOnStartup` | API | Pública | `true` | Migración al iniciar en el plan gratuito |
 | `VITE_API_URL` | Frontend | Pública | URL HTTPS exacta de la API | API usada por el navegador |
 | `NODE_VERSION` | Frontend | Pública | `24.14.1` | Build reproducible de Vite |
 
@@ -181,8 +179,8 @@ quedará en el historial Git previo, por lo que no debe reutilizarse en producci
    que la conexión externa está bloqueada.
 2. En la API, confirma que `DATABASE_URL` aparece como valor enlazado a la base,
    no como texto copiado.
-3. En los eventos del deploy de pago debe aparecer el pre-deploy command y la
-   migración `InitialPostgres`.
+3. En los logs de inicio de la API debe completarse la migración
+   `InitialPostgres`.
 4. No ejecutes `database drop`, `migrations remove` ni un seed repetitivo.
 5. Para inspeccionar el esquema, usa el shell de un servicio de pago o habilita
    temporalmente una IP externa concreta y conecta `psql`. Vuelve a bloquearla
