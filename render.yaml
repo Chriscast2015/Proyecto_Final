@@ -36,7 +36,6 @@ services:
   - type: web
     name: edusupport-web
     runtime: static
-    plan: free
     rootDir: edusupport.client
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist

@@ -92,7 +92,7 @@ gratuita para evaluación usa:
 
 - API: `plan: free`.
 - PostgreSQL: `plan: free`.
-- Frontend: `plan: free`.
+- Frontend: Static Site gratuito, sin campo `plan`.
 - Región de API y DB: `oregon`.
 - Despliegue: `autoDeployTrigger: commit`.
 - Migración: automática al iniciar la API.
